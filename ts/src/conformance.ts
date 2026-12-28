@@ -9,7 +9,7 @@
 // One it neither supports nor names there fails.
 
 import { buf, utf8 } from "./encoding.js";
-import { EventTypes, SignatureHeader, StatusSuspended, type KitEvent } from "./events.js";
+import { EventTypes, SignatureHeader, StatusFree, StatusSuspended, type KitEvent } from "./events.js";
 
 export interface Org {
   accountId: string;
@@ -84,9 +84,11 @@ function event(s: Service, type: string, at: Date, data: unknown): KitEvent {
 const deletedEvent = (s: Service, o: Org, at: Date) => event(s, "account.deleted", at, { account_id: o.accountId });
 const expiredEvent = (s: Service, o: Org, at: Date) =>
   event(s, "product.expired", at, { account_id: o.accountId, product: s.product, lapsed_since: ago(90 * 24 * 60 * minute).toISOString() });
+// The kit sends the free plan's entitlements also with "canceled" and
+// "suspended", so they are not what tells whether the account is active.
 const planEvent = (s: Service, o: Org, at: Date, plan: string, status: string, entitled: boolean) =>
   event(s, "subscription.changed", at, { account_id: o.accountId, product: s.product, plan, status, entitled,
-    entitlements: (entitled && s.entitlements) || {}, cancel_at_period_end: false });
+    entitlements: s.entitlements ?? {}, cancel_at_period_end: false });
 
 async function post(s: Service, ev: KitEvent, secret = s.secret, signedAt = new Date()): Promise<number> {
   const body = JSON.stringify(ev);
@@ -114,6 +116,15 @@ async function gone(s: Full, o: Org, after: string): Promise<void> {
   must(!(await s.hasData(o.accountId)), `the organisation's data is still there after ${after}`);
 }
 
+async function keeps(s: Full, plan: string, status: string, entitled: boolean, why: string): Promise<void> {
+  const o = await seeded(s);
+  await deliver(s, expiredEvent(s, o, ago(minute)));
+  if (!(await s.hasData(o.accountId))) return; // deleted at once: nothing left to keep
+  await deliver(s, planEvent(s, o, new Date(), plan, status, entitled));
+  await s.settle(new Date(Date.now() + later));
+  must(await s.hasData(o.accountId), `the data was deleted although the organisation ${why}`);
+}
+
 const data: Hook[] = ["seed", "hasData", "settle"];
 
 const checks = {
@@ -129,7 +140,7 @@ const checks = {
     const now = new Date();
     const member = { account_id: o.accountId, user_id: o.userId, email: o.email, role: "owner", previous_role: "admin", product_role: "", account_name: "Example AB" };
     for (const type of EventTypes) {
-      const ev = type === "subscription.changed" ? planEvent(s, o, now, "", "canceled", false)
+      const ev = type === "subscription.changed" ? planEvent(s, o, now, s.plans[0], "canceled", false)
         : type === "product.expired" ? expiredEvent(s, o, now)
         : type === "account.deleted" ? deletedEvent(s, o, now) : event(s, type, now, member);
       await deliver(s, ev);
@@ -161,17 +172,12 @@ const checks = {
   "an-ended-plan-does-not-undo-the-expiry": { needs: data, run: async (s: Full) => {
     const o = await seeded(s);
     await deliver(s, expiredEvent(s, o, ago(minute)));
-    await deliver(s, planEvent(s, o, new Date(), "", "canceled", false));
+    await deliver(s, planEvent(s, o, new Date(), s.plans[0], "canceled", false));
     await gone(s, o, "product.expired and a plan that ended");
   } },
-  "a-new-plan-keeps-the-data": { needs: data, run: async (s: Full) => {
-    const o = await seeded(s);
-    await deliver(s, expiredEvent(s, o, ago(minute)));
-    if (!(await s.hasData(o.accountId))) return; // deleted at once: nothing left to keep
-    await deliver(s, planEvent(s, o, new Date(), s.plans[0], "active", true));
-    await s.settle(new Date(Date.now() + later));
-    must(await s.hasData(o.accountId), "the data was deleted although the organisation has a plan again");
-  } },
+  "a-new-plan-keeps-the-data": { needs: data, run: (s: Full) => keeps(s, s.plans[0], "active", true, "has a plan again") },
+  // The free plan is not "entitled": see active() in events.ts.
+  "turned-on-again-keeps-the-data": { needs: data, run: (s: Full) => keeps(s, "free", StatusFree, false, "has the service again, on the free plan") },
   "stops-while-turned-off": { needs: ["seed", "hasData", "works"] as Hook[], run: async (s: Full) => {
     const o = await seeded(s), other = await seeded(s);
     await deliver(s, planEvent(s, o, ago(3 * minute), s.plans[0], "active", true));

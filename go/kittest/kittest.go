@@ -95,6 +95,7 @@ var checks = []check{
 	{"deletes-when-the-product-expires", hooks("Seed", "HasData", "Settle"), expired},
 	{"an-ended-plan-does-not-undo-the-expiry", hooks("Seed", "HasData", "Settle"), expiredStays},
 	{"a-new-plan-keeps-the-data", hooks("Seed", "HasData", "Settle"), renewed},
+	{"turned-on-again-keeps-the-data", hooks("Seed", "HasData", "Settle"), turnedOn},
 	{"stops-while-turned-off", hooks("Seed", "HasData", "Works"), suspended},
 	{"keeps-the-newest-plan", hooks("Seed", "Plan"), newestPlan},
 	{"takes-a-failed-event-again", hooks("Seed", "Plan", "Break"), retried},
@@ -232,9 +233,11 @@ func (r *runner) expiredEvent(o Org, at time.Time) kit.Event {
 }
 
 func (r *runner) planEvent(o Org, at time.Time, plan, status string, entitled bool) kit.Event {
-	entitlements := map[string]any{}
-	if entitled && r.s.Entitlements != nil {
-		entitlements = r.s.Entitlements
+	// The kit sends the free plan's entitlements also with "canceled" and
+	// "suspended", so they are not what tells whether the account is active.
+	entitlements := r.s.Entitlements
+	if entitlements == nil {
+		entitlements = map[string]any{}
 	}
 	return event(r.s.Product, kit.EventSubscriptionChanged, at, map[string]any{"account_id": o.AccountID, "product": r.s.Product,
 		"plan": plan, "status": status, "entitled": entitled, "entitlements": entitlements, "cancel_at_period_end": false})
@@ -271,7 +274,7 @@ func everyType(t testing.TB, r *runner) {
 		ev := event(r.s.Product, typ, now, member)
 		switch typ {
 		case kit.EventSubscriptionChanged:
-			ev = r.planEvent(o, now, "", "canceled", false)
+			ev = r.planEvent(o, now, r.s.Plans[0], "canceled", false)
 		case kit.EventProductExpired:
 			ev = r.expiredEvent(o, now)
 		case kit.EventAccountDeleted:
@@ -316,20 +319,30 @@ func expired(t testing.TB, r *runner) {
 func expiredStays(t testing.TB, r *runner) {
 	o, now := r.seeded(t), time.Now()
 	r.deliver(t, r.expiredEvent(o, now.Add(-time.Minute)))
-	r.deliver(t, r.planEvent(o, now, "", "canceled", false))
+	r.deliver(t, r.planEvent(o, now, r.s.Plans[0], "canceled", false))
 	r.gone(t, o, "product.expired and a plan that ended")
 }
 
 func renewed(t testing.TB, r *runner) {
+	r.keeps(t, r.s.Plans[0], "active", true, "has a plan again")
+}
+
+// The free plan is not "entitled": see kit.SubscriptionData.Active.
+func turnedOn(t testing.TB, r *runner) {
+	r.keeps(t, "free", kit.StatusFree, false, "has the service again, on the free plan")
+}
+
+func (r *runner) keeps(t testing.TB, plan, status string, entitled bool, why string) {
+	t.Helper()
 	o, now := r.seeded(t), time.Now()
 	r.deliver(t, r.expiredEvent(o, now.Add(-time.Minute)))
 	if !r.s.HasData(t, o.AccountID) {
 		t.Skip("the service deletes at once, so there is nothing left to keep")
 	}
-	r.deliver(t, r.planEvent(o, now, r.s.Plans[0], "active", true))
+	r.deliver(t, r.planEvent(o, now, plan, status, entitled))
 	r.s.Settle(t, now.Add(later))
 	if !r.s.HasData(t, o.AccountID) {
-		t.Fatal("the data was deleted although the organisation has a plan again")
+		t.Fatalf("the data was deleted although the organisation %s", why)
 	}
 }
 

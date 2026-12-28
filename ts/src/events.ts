@@ -24,6 +24,8 @@ export type EventType = (typeof EventTypes)[number];
 
 /** SubscriptionData.status while Vanami staff have turned the service off for the account. */
 export const StatusSuspended = "suspended";
+/** SubscriptionData.status for an account on the free plan. */
+export const StatusFree = "free";
 
 /** The header carrying "t=<unix>,v1=<hex hmac-sha256 of "t.body">". */
 export const SignatureHeader = "Kit-Signature";
@@ -84,6 +86,16 @@ export interface DeletedData {
  */
 export function suspended(d: Pick<SubscriptionData, "status">): boolean {
   return d.status === StatusSuspended;
+}
+
+/**
+ * The account has the service now, on a plan it pays for, was given or tries,
+ * or on the free plan (where `entitled` is false). After product.expired this
+ * is what keeps the data; `entitled` alone would delete the data of an account
+ * on the free plan whose service was turned on again.
+ */
+export function active(d: Pick<SubscriptionData, "status" | "entitled">): boolean {
+  return !suspended(d) && (d.entitled || d.status === StatusFree);
 }
 
 export class KitSignatureError extends Error {

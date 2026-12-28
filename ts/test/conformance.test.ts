@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { conformance, problems, type Service } from "../src/conformance.js";
-import { Events, EventTypes, ignore, OutcomeHeader, SDKHeader, suspended, Version, verifyEvent, type Handlers, type SubscriptionData } from "../src/index.js";
+import { active, Events, EventTypes, ignore, OutcomeHeader, SDKHeader, suspended, Version, verifyEvent, type Handlers, type SubscriptionData } from "../src/index.js";
 import { sign } from "../src/conformance.js";
 import { readFileSync } from "node:fs";
 
@@ -42,7 +42,7 @@ function example(fault = ""): Service {
       if (suspended(d) && fault === "deletes when turned off") o.data = false;
       o.plan = d.plan;
       o.planAt = at;
-      if (((d.entitled || fault === "any plan event keeps the data") && !o.deleted && fault !== "deletes in spite of a new plan") ||
+      if ((((active(d) && (d.entitled || fault !== "forgets the free plan")) || fault === "any plan event keeps the data") && !o.deleted && fault !== "deletes in spite of a new plan") ||
         fault === "a late event undoes a deletion") o.purgeFrom = Infinity;
     }),
   });
@@ -79,7 +79,8 @@ test("every fault is found by the check that is about it", async () => {
     "a late event undoes a deletion": ["a-late-event-does-not-undo-a-deletion", "an-ended-plan-does-not-undo-the-expiry"],
     "keeps data of an expired product": ["deletes-when-the-product-expires", "an-ended-plan-does-not-undo-the-expiry"],
     "any plan event keeps the data": ["an-ended-plan-does-not-undo-the-expiry"],
-    "deletes in spite of a new plan": ["a-new-plan-keeps-the-data"],
+    "deletes in spite of a new plan": ["a-new-plan-keeps-the-data", "turned-on-again-keeps-the-data"],
+    "forgets the free plan": ["turned-on-again-keeps-the-data"],
     "ignores being turned off": ["stops-while-turned-off"],
     "deletes when turned off": ["stops-while-turned-off"],
     "takes late events": ["keeps-the-newest-plan"],

@@ -39,6 +39,9 @@ var EventTypes = []string{EventAccountCreated, EventMemberAdded, EventMemberRole
 // the service off for the account.
 const StatusSuspended = "suspended"
 
+// StatusFree is SubscriptionData.Status for an account on the free plan.
+const StatusFree = "free"
+
 // SignatureHeader carries "t=<unix>,v1=<hex hmac-sha256 of "t.body">".
 const SignatureHeader = "Kit-Signature"
 
@@ -94,6 +97,14 @@ type SubscriptionData struct {
 // work) must stop too, until a subscription.changed with another status. The
 // data stays.
 func (d SubscriptionData) Suspended() bool { return d.Status == StatusSuspended }
+
+// Active: the account has the service now, on a plan it pays for, was given or
+// tries, or on the free plan (where Entitled is false). After product.expired
+// this is what keeps the data; Entitled alone would delete the data of an
+// account on the free plan whose service was turned on again.
+func (d SubscriptionData) Active() bool {
+	return !d.Suspended() && (d.Entitled || d.Status == StatusFree)
+}
 
 // ExpiredData is the data of product.expired.
 type ExpiredData struct {

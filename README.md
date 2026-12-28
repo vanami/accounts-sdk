@@ -90,6 +90,8 @@ export const POST = (req: Request) => events.handle(secret, req);
 
 Delivery is at least once and may be out of order: record the event's id **in the same
 transaction as its effect** (or after it), and compare `created_at` before overwriting a plan.
+After `product.expired`, keep the data when `d.Active()` / `active(d)`: an account on the free
+plan has the service but is not `entitled`.
 
 ## Test the service against the kit's rules
 

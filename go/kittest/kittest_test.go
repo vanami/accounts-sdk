@@ -98,7 +98,7 @@ func (e *example) apply(ev kit.Event) error {
 			o.data = false
 		}
 		o.plan, o.planAt = d.Plan, ev.CreatedAt
-		if (d.Entitled || e.fault == "any plan event keeps the data") && !o.deleted && e.fault != "deletes in spite of a new plan" ||
+		if (d.Active() && (d.Entitled || e.fault != "forgets the free plan") || e.fault == "any plan event keeps the data") && !o.deleted && e.fault != "deletes in spite of a new plan" ||
 			e.fault == "a late event undoes a deletion" {
 			o.purgeFrom = time.Time{}
 		}
@@ -163,7 +163,8 @@ func TestEveryFaultIsFound(t *testing.T) {
 		"a late event undoes a deletion":   {"a-late-event-does-not-undo-a-deletion", "an-ended-plan-does-not-undo-the-expiry"},
 		"keeps data of an expired product": {"deletes-when-the-product-expires", "an-ended-plan-does-not-undo-the-expiry"},
 		"any plan event keeps the data":    {"an-ended-plan-does-not-undo-the-expiry"},
-		"deletes in spite of a new plan":   {"a-new-plan-keeps-the-data"},
+		"deletes in spite of a new plan":   {"a-new-plan-keeps-the-data", "turned-on-again-keeps-the-data"},
+		"forgets the free plan":            {"turned-on-again-keeps-the-data"},
 		"ignores being turned off":         {"stops-while-turned-off"},
 		"deletes when turned off":          {"stops-while-turned-off"},
 		"takes late events":                {"keeps-the-newest-plan"},
