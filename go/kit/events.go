@@ -66,6 +66,9 @@ type UserData struct {
 	UserID    string `json:"user_id"`
 	Email     string `json:"email"`
 	Name      string `json:"name"` // "" = not given
+	// PreviousEmail is the address they left, when it was the address that
+	// changed: for one the service has written down.
+	PreviousEmail string `json:"previous_email,omitempty"`
 }
 
 // AccountData is the data of account.created.

@@ -47,6 +47,8 @@ export interface UserData {
   email: string;
   /** "" = not given. */
   name: string;
+  /** The address they left, when it was the address that changed: for one the service has written down. */
+  previous_email?: string;
 }
 
 export interface AccountData {
