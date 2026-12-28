@@ -58,12 +58,14 @@ type MemberData struct {
 	Name         string `json:"name,omitempty"`          // member.added, when the user has given one
 }
 
-// UserData is the payload of user.updated: the user as they are now. The
-// user id never changes; the address can, so do not find users by it.
+// UserData is the payload of user.updated: the user as they are now, once
+// for each of their accounts that uses the service. The user id never
+// changes; the address can, so do not find users by it.
 type UserData struct {
-	UserID string `json:"user_id"`
-	Email  string `json:"email"`
-	Name   string `json:"name"`
+	AccountID string `json:"account_id"`
+	UserID    string `json:"user_id"`
+	Email     string `json:"email"`
+	Name      string `json:"name"` // "" = not given
 }
 
 // AccountData is the data of account.created.

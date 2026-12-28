@@ -37,10 +37,12 @@ export interface MemberData {
 }
 
 /**
- * UserData is the payload of user.updated: the user as they are now. The
- * user id never changes; the address can, so do not find users by it.
+ * UserData is the payload of user.updated: the user as they are now, once for
+ * each of their accounts that uses the service. The user id never changes; the
+ * address can, so do not find users by it.
  */
 export interface UserData {
+  account_id: string;
   user_id: string;
   email: string;
   /** "" = not given. */
