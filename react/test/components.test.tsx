@@ -8,6 +8,8 @@ import { KitSession } from "../src/session.js";
 test("SignInButton: a link to your route, with prompt and next; or a button", () => {
   const a = renderToStaticMarkup(<SignInButton href="/auth/kit/start" prompt="select_account" next="/app" />);
   assert.match(a, /<a href="\/auth\/kit\/start\?prompt=select_account&amp;next=%2Fapp"[^>]*>Sign in<\/a>/);
+  const c = renderToStaticMarkup(<SignInButton href="/auth/kit/start" prompt="create">Get started</SignInButton>);
+  assert.match(c, /<a href="\/auth\/kit\/start\?prompt=create"[^>]*>Get started<\/a>/);
   const b = renderToStaticMarkup(<SignInButton onClick={() => {}}>Start</SignInButton>);
   assert.match(b, /<button type="button"[^>]*>Start<\/button>/);
 });

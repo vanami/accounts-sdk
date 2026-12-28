@@ -4,6 +4,7 @@
 // kit's hosted page, branded as your service (doc 07 G180).
 
 import type { CSSProperties, ReactNode } from "react";
+import type { Prompt } from "./kit.js";
 
 const labels = { signIn: "Sign in", account: "Account", switchAccount: "Switch account", signOut: "Sign out" };
 
@@ -12,8 +13,11 @@ export interface SignInButtonProps {
   href?: string;
   /** Without a server: e.g. () => signIn() from useKit(). */
   onClick?: () => void;
-  /** "select_account" opens the account picker; "login" asks for the password even with a session. */
-  prompt?: "login" | "select_account";
+  /**
+   * "select_account" opens the account picker; "login" asks for the password even with a session;
+   * "create" opens the registration form, for a "Get started" button.
+   */
+  prompt?: Prompt;
   /** Where to land after signing in (your route passes it on as `next`). */
   next?: string;
   className?: string;

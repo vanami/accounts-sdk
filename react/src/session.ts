@@ -7,7 +7,7 @@
 // httpOnly cookies (the saas-kit template does), and render SignInButton/AccountMenu
 // with props.
 
-import { KitAuth, type KitStorage, type Tokens } from "./kit.js";
+import { KitAuth, type KitStorage, type Prompt, type Tokens } from "./kit.js";
 
 export type Status = "loading" | "signedIn" | "signedOut";
 
@@ -108,7 +108,7 @@ export class KitSession {
     this.set({ status: "signedIn", user: userOf(this.tokens.idToken) });
   }
 
-  signIn(opts: { returnTo?: string; prompt?: "login" | "select_account"; locale?: string } = {}): Promise<void> {
+  signIn(opts: { returnTo?: string; prompt?: Prompt; locale?: string } = {}): Promise<void> {
     return this.auth.signIn(opts);
   }
 
