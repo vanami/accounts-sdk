@@ -26,6 +26,7 @@ const (
 	EventMemberRoleChanged   = "member.role_changed"  // a member's role changed
 	EventMemberRemoved       = "member.removed"       // a member left or was removed
 	EventSubscriptionChanged = "subscription.changed" // the account's plan or status here changed
+	EventUserUpdated         = "user.updated"         // a user changed their name or address (UserData)
 )
 
 // SignatureHeader carries "t=<unix>,v1=<hex hmac-sha256 of "t.body">".
@@ -54,6 +55,15 @@ type MemberData struct {
 	Email        string `json:"email"`
 	Role         string `json:"role"`
 	PreviousRole string `json:"previous_role,omitempty"` // member.role_changed
+	Name         string `json:"name,omitempty"`          // member.added, when the user has given one
+}
+
+// UserData is the payload of user.updated: the user as they are now. The
+// user id never changes; the address can, so do not find users by it.
+type UserData struct {
+	UserID string `json:"user_id"`
+	Email  string `json:"email"`
+	Name   string `json:"name"`
 }
 
 // AccountData is the data of account.created.

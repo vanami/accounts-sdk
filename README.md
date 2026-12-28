@@ -59,6 +59,25 @@ if (!hasAccount(who)) {
 }
 ```
 
+## The user's own pages
+
+Passkeys, password, two-step verification, name, address, devices and organisations are
+changed on the kit's pages, never in the service (doc 07 G180). Link to them from the account
+menu; the page wears the service's look and leads back to `returnTo`, one of its own pages:
+
+```go
+c.SecurityURL("https://mail.example/profile") // c.Product's; "" = back to the front page
+```
+
+```ts
+kit.securityURL("https://mail.example/profile"); // organisationsURL for the organisations
+```
+
+`Me` / `me` answers the user's id, address and name now; `SetName` / `setName` changes the name
+for every service, or with `onlyIfEmpty` hands over one the service already had. A change
+arrives as `user.updated` (`UserData`). The user id never changes, but the address can: find
+users by the id (`sub`), not by the address.
+
 ## Vanami staff
 
 `Identity.Staff` (Go) / `identity.staff` (TS) is true for Vanami's own people (doc 07 G179),

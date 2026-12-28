@@ -10,6 +10,8 @@ export const EventMemberAdded = "member.added";
 export const EventMemberRoleChanged = "member.role_changed";
 export const EventMemberRemoved = "member.removed";
 export const EventSubscriptionChanged = "subscription.changed";
+/** A user changed their name or address (UserData). */
+export const EventUserUpdated = "user.updated";
 
 /** The header carrying "t=<unix>,v1=<hex hmac-sha256 of "t.body">". */
 export const SignatureHeader = "Kit-Signature";
@@ -30,6 +32,19 @@ export interface MemberData {
   email: string;
   role: string;
   previous_role?: string;
+  /** member.added, when the user has given one. */
+  name?: string;
+}
+
+/**
+ * UserData is the payload of user.updated: the user as they are now. The
+ * user id never changes; the address can, so do not find users by it.
+ */
+export interface UserData {
+  user_id: string;
+  email: string;
+  /** "" = not given. */
+  name: string;
 }
 
 export interface AccountData {

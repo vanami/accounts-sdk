@@ -34,3 +34,11 @@ test("SignedIn / SignedOut follow the session", () => {
   );
   assert.equal(view(), "", "loading: neither (server render)");
 });
+
+test("AccountMenu: the user's name, and where they change how they sign in", () => {
+  const m = renderToStaticMarkup(<AccountMenu email="anna@kund.se" name="Anna Ek" securityHref="https://accounts.test/account/security?product=app" />);
+  for (const want of ["Anna Ek", "anna@kund.se", 'href="https://accounts.test/account/security?product=app"', ">Sign-in and security<", ">A<"]) {
+    assert.ok(m.includes(want), `menu shows ${want}`);
+  }
+  assert.ok(!renderToStaticMarkup(<AccountMenu email="b@x.se" />).includes("Sign-in and security"), "no link without an address");
+});

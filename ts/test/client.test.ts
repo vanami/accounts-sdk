@@ -63,3 +63,29 @@ test("createAccount makes the user's first organisation, and says when they own 
   assert.ok(isTooManyAccounts(err) && !isSeatLimit(err), String(err));
   assert.ok(!isTooManyAccounts(new KitAPIError(409, "seat_limit")));
 });
+
+test("securityURL and organisationsURL link to the user's own pages, with the way back", () => {
+  const c = new KitClient({ issuer: "https://accounts.test/", product: "mail" });
+  assert.equal(c.securityURL(), "https://accounts.test/account/security?product=mail");
+  assert.equal(c.securityURL("https://mail.test/profile?a=1&b=2"),
+    "https://accounts.test/account/security?product=mail&return_to=https%3A%2F%2Fmail.test%2Fprofile%3Fa%3D1%26b%3D2");
+  assert.equal(c.organisationsURL("https://mail.test/"), "https://accounts.test/account/organisations?product=mail&return_to=https%3A%2F%2Fmail.test%2F");
+  assert.throws(() => new KitClient({ issuer: "https://accounts.test" }).securityURL(), /needs the client's product/);
+});
+
+test("me and setName", async () => {
+  const seen: Array<{ method: string; url: string; body: unknown }> = [];
+  const f = (async (url: string, init: RequestInit = {}) => {
+    seen.push({ method: init.method ?? "GET", url, body: init.body ? JSON.parse(String(init.body)) : undefined });
+    return Response.json({ user_id: "u1", email: "a@b.se", name: "Anna" });
+  }) as typeof fetch;
+  const c = new KitClient({ issuer: "https://accounts.test", fetch: f });
+  assert.equal((await c.me("tok")).name, "Anna");
+  await c.setName("tok", "Anna");
+  await c.setName("tok", "Anna", { onlyIfEmpty: true });
+  assert.deepEqual(seen, [
+    { method: "GET", url: "https://accounts.test/api/v1/me", body: undefined },
+    { method: "PATCH", url: "https://accounts.test/api/v1/me", body: { name: "Anna", only_if_empty: false } },
+    { method: "PATCH", url: "https://accounts.test/api/v1/me", body: { name: "Anna", only_if_empty: true } },
+  ]);
+});

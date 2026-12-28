@@ -66,3 +66,43 @@ func TestCreateAccount(t *testing.T) {
 		t.Fatalf("accounts: %+v %v", as, err)
 	}
 }
+
+func TestAccountPageURLs(t *testing.T) {
+	c := &Client{Issuer: "https://accounts.test/", Product: "mail"}
+	for got, want := range map[string]string{
+		c.SecurityURL(""): "https://accounts.test/account/security?product=mail",
+		c.SecurityURL("https://mail.test/profile?a=1&b=2"):                           "https://accounts.test/account/security?product=mail&return_to=https%3A%2F%2Fmail.test%2Fprofile%3Fa%3D1%26b%3D2",
+		c.OrganisationsURL("https://mail.test/"):                                     "https://accounts.test/account/organisations?product=mail&return_to=https%3A%2F%2Fmail.test%2F",
+		(&Client{Issuer: "https://accounts.test"}).SecurityURL("https://mail.test/"): "",
+	} {
+		if got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
+func TestMeAndSetName(t *testing.T) {
+	var body map[string]any
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/me" || r.Header.Get("Authorization") != "Bearer tok" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method == http.MethodPatch {
+			json.NewDecoder(r.Body).Decode(&body) //nolint:errcheck
+		}
+		w.Write([]byte(`{"user_id":"u1","email":"a@b.se","name":"Anna"}`)) //nolint:errcheck
+	}))
+	defer ts.Close()
+	c := &Client{Issuer: ts.URL}
+	want := Me{UserID: "u1", Email: "a@b.se", Name: "Anna"}
+	if got, err := c.Me(context.Background(), "tok"); err != nil || got != want {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if got, err := c.SetName(context.Background(), "tok", "Anna", true); err != nil || got != want {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if body["name"] != "Anna" || body["only_if_empty"] != true {
+		t.Fatalf("sent %v", body)
+	}
+}
