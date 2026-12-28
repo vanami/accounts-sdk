@@ -19,14 +19,25 @@ import (
 	"time"
 )
 
-// Event types.
+// Event types: every one the kit sends (EventTypes).
 const (
-	EventAccountCreated      = "account.created"      // the account used this service for the first time
-	EventMemberAdded         = "member.added"         // someone joined the account
-	EventMemberRoleChanged   = "member.role_changed"  // a member's role changed
-	EventMemberRemoved       = "member.removed"       // a member left or was removed
-	EventSubscriptionChanged = "subscription.changed" // the account's plan or status here changed
+	EventAccountCreated           = "account.created"             // the account used this service for the first time
+	EventMemberAdded              = "member.added"                // someone joined the account
+	EventMemberRoleChanged        = "member.role_changed"         // a member's role in the account changed
+	EventMemberProductRoleChanged = "member.product_role_changed" // a member's role in this service changed
+	EventMemberRemoved            = "member.removed"              // a member left or was removed
+	EventSubscriptionChanged      = "subscription.changed"        // the account's plan or status here changed
+	EventProductExpired           = "product.expired"             // the account's time here is over: delete its data
+	EventAccountDeleted           = "account.deleted"             // the account is gone: delete its data
 )
+
+// EventTypes are the types above.
+var EventTypes = []string{EventAccountCreated, EventMemberAdded, EventMemberRoleChanged, EventMemberProductRoleChanged,
+	EventMemberRemoved, EventSubscriptionChanged, EventProductExpired, EventAccountDeleted}
+
+// StatusSuspended is SubscriptionData.Status while Vanami staff have turned
+// the service off for the account.
+const StatusSuspended = "suspended"
 
 // SignatureHeader carries "t=<unix>,v1=<hex hmac-sha256 of "t.body">".
 const SignatureHeader = "Kit-Signature"
@@ -76,6 +87,24 @@ type SubscriptionData struct {
 	Entitlements      map[string]any `json:"entitlements,omitempty"`
 	CurrentPeriodEnd  *time.Time     `json:"current_period_end,omitempty"`
 	CancelAtPeriodEnd bool           `json:"cancel_at_period_end"`
+}
+
+// Suspended: the service is turned off for the account. Nobody can sign in to
+// it there, and what runs without a signed-in person (API keys, background
+// work) must stop too, until a subscription.changed with another status. The
+// data stays.
+func (d SubscriptionData) Suspended() bool { return d.Status == StatusSuspended }
+
+// ExpiredData is the data of product.expired.
+type ExpiredData struct {
+	AccountID   string     `json:"account_id"`
+	Product     string     `json:"product"`
+	LapsedSince *time.Time `json:"lapsed_since,omitempty"`
+}
+
+// DeletedData is the data of account.deleted.
+type DeletedData struct {
+	AccountID string `json:"account_id"`
 }
 
 // VerifyEvent checks the signature header against the raw body and decodes
