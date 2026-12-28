@@ -85,6 +85,59 @@ and only after a two-step sign-in; the kit keeps one list for every service, and
 token never carries it. What staff may do is the service's decision: guard it with
 `kit.RequireStaff(ctx)` / `requireStaff(identity)` (403 otherwise), and audit what they do.
 
+## Lifecycle events
+
+Say what the service does about **every** event the kit sends. One left out is an error (Go) or
+a build failure (TypeScript), and one it does not need is ignored with the reason, which the
+kit's staff pages show:
+
+```go
+events, err := kit.NewEvents(kit.Handlers{
+    SubscriptionChanged: kit.On(savePlan),   // d.Suspended(): stop API keys and background work too
+    ProductExpired:      kit.On(deleteLater), // the account's time here is over
+    AccountDeleted:      kit.On(deleteLater),
+    UserUpdated:         kit.On(saveAddress), // where the service keeps an address or a name
+    MemberAdded:         kit.Ignore("members come with the token"),
+    // … every field
+})
+mux.Handle("POST /kit/events", events.Handler(secret))
+```
+
+```ts
+const events = new Events({ "account.deleted": deleteLater, "member.added": ignore("members come with the token"), /* … */ });
+export const POST = (req: Request) => events.handle(secret, req);
+```
+
+Delivery is at least once and may be out of order: record the event's id **in the same
+transaction as its effect** (or after it), and compare `created_at` before overwriting a plan.
+After `product.expired`, keep the data when `d.Active()` / `active(d)`: an account on the free
+plan has the service but is not `entitled`.
+
+## Test the service against the kit's rules
+
+Every service runs the same test in its own CI. It delivers signed events to the service's real
+handler and then looks at the service's data: deleted when the account is deleted or its time is
+over, not brought back by a late event, kept when a new plan comes, API keys and background work
+stopped while the service is turned off, the newest plan kept, a failed event taken again.
+
+```go
+import "github.com/vanami/accounts-sdk/go/kittest"
+
+func TestKit(t *testing.T) {
+    kittest.Run(t, kittest.Service{Product: "mail", Secret: secret, Events: handler,
+        Seed: …, HasData: …, Settle: …, Works: …, Plan: …, Break: …,
+        Without: map[string]string{ /* a check it has no use for: why */ }})
+}
+```
+
+```ts
+import { conformance } from "@vanami/accounts/conformance";
+for (const c of conformance({ product, secret, events: POST, seed, hasData, settle, works, plan, break: stop })) test(c.name, c.run);
+```
+
+A check the service neither supports nor explains fails, so a check added in a later SDK is
+decided on when the SDK is upgraded.
+
 ## The product catalogue
 
 What the service sells and who may do what, from the kit instead of a copy of the manifest

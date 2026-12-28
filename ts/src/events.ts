@@ -8,10 +8,26 @@ import { buf, fromHex, utf8 } from "./encoding.js";
 export const EventAccountCreated = "account.created";
 export const EventMemberAdded = "member.added";
 export const EventMemberRoleChanged = "member.role_changed";
+/** A member's role in this service changed. */
+export const EventMemberProductRoleChanged = "member.product_role_changed";
 export const EventMemberRemoved = "member.removed";
 export const EventSubscriptionChanged = "subscription.changed";
+/** The account's time here is over: delete its data. */
+export const EventProductExpired = "product.expired";
+/** The account is gone: delete its data. */
+export const EventAccountDeleted = "account.deleted";
 /** A user changed their name or address (UserData). */
 export const EventUserUpdated = "user.updated";
+
+/** Every type the kit sends. */
+export const EventTypes = [EventAccountCreated, EventMemberAdded, EventMemberRoleChanged, EventMemberProductRoleChanged,
+  EventMemberRemoved, EventSubscriptionChanged, EventProductExpired, EventAccountDeleted, EventUserUpdated] as const;
+export type EventType = (typeof EventTypes)[number];
+
+/** SubscriptionData.status while Vanami staff have turned the service off for the account. */
+export const StatusSuspended = "suspended";
+/** SubscriptionData.status for an account on the free plan. */
+export const StatusFree = "free";
 
 /** The header carrying "t=<unix>,v1=<hex hmac-sha256 of "t.body">". */
 export const SignatureHeader = "Kit-Signature";
@@ -68,6 +84,37 @@ export interface SubscriptionData {
   entitlements?: Record<string, number | boolean>;
   current_period_end?: string | null;
   cancel_at_period_end: boolean;
+}
+
+/** The data of product.expired. */
+export interface ExpiredData {
+  account_id: string;
+  product: string;
+  lapsed_since?: string;
+}
+
+/** The data of account.deleted. */
+export interface DeletedData {
+  account_id: string;
+}
+
+/**
+ * The service is turned off for the account. Nobody can sign in to it there,
+ * and what runs without a signed-in person (API keys, background work) must
+ * stop too, until a subscription.changed with another status. The data stays.
+ */
+export function suspended(d: Pick<SubscriptionData, "status">): boolean {
+  return d.status === StatusSuspended;
+}
+
+/**
+ * The account has the service now, on a plan it pays for, was given or tries,
+ * or on the free plan (where `entitled` is false). After product.expired this
+ * is what keeps the data; `entitled` alone would delete the data of an account
+ * on the free plan whose service was turned on again.
+ */
+export function active(d: Pick<SubscriptionData, "status" | "entitled">): boolean {
+  return !suspended(d) && (d.entitled || d.status === StatusFree);
 }
 
 export class KitSignatureError extends Error {
