@@ -30,9 +30,14 @@ export interface KitAuthOptions {
   now?: () => number;
 }
 
+export type Prompt = "login" | "select_account" | "create";
+
 export interface SignInOptions {
-  /** "login": ask for the address even with a kit session; "select_account": show the account picker. */
-  prompt?: "login" | "select_account";
+  /**
+   * "login": ask for the address even with a kit session; "select_account": show the account picker;
+   * "create": a new user registers (for a "Get started" button) — a signed-in one goes straight in.
+   */
+  prompt?: Prompt;
   loginHint?: string;
   /** An organisation (account id) to sign in to: a member goes straight in, anyone else gets the picker. */
   accountHint?: string;

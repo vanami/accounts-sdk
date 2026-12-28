@@ -90,6 +90,10 @@ label(planOf(p, "pro")!.name, "sv");
 unknownKeys(p, { permissions: ["isms.write"], entitlements: ["export"] }); // [] when all are declared
 ```
 
+A "Get started" button passes `prompt: "create"` to `signIn` or `authorizeURL` (in React,
+`<SignInButton prompt="create">`): a new user lands on the registration form, and a
+signed-in one goes straight in.
+
 ## Versions
 
 One version for all three packages. Before 1.0, a minor version (0.x → 0.x+1) may break;
