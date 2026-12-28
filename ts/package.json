@@ -9,11 +9,11 @@
   "exports": {
     ".": {
       "types": "./dist/src/index.d.ts",
-      "import": "./dist/src/index.js"
+      "default": "./dist/src/index.js"
     },
     "./conformance": {
       "types": "./dist/src/conformance.d.ts",
-      "import": "./dist/src/conformance.js"
+      "default": "./dist/src/conformance.js"
     }
   },
   "files": [
