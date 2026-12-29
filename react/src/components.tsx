@@ -6,7 +6,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Prompt } from "./kit.js";
 
-const labels = { signIn: "Sign in", account: "Account", switchAccount: "Switch account", signOut: "Sign out" };
+const labels = { signIn: "Sign in", account: "Account", security: "Sign-in and security", switchAccount: "Switch account", signOut: "Sign out" };
 
 export interface SignInButtonProps {
   /** Your route that starts the sign-in (with a server), e.g. "/auth/kit/start". Omit with onClick. */
@@ -47,10 +47,14 @@ export function SignInButton({ href, onClick, prompt, next, className, style, ch
 
 export interface AccountMenuProps {
   email: string;
+  /** The user's name; shown above the address. */
+  name?: string;
   /** The organisation the session speaks for. */
   accountName?: string;
   /** Your account page (plan, billing, team). */
   accountHref?: string;
+  /** Where the user changes password, passkeys, name and address: KitClient's securityURL(). */
+  securityHref?: string;
   /** Your route that starts a sign-in with prompt=select_account. */
   switchAccountHref?: string;
   /** Your sign-out route, posted to (with a server: "/auth/logout"). */
@@ -65,23 +69,25 @@ export interface AccountMenuProps {
  * the account page, the account switcher and sign-out. A <details>
  * disclosure: no JavaScript needed, so it renders on the server too.
  */
-export function AccountMenu({ email, accountName, accountHref, switchAccountHref, signOutAction, onSignOut, className }: AccountMenuProps) {
+export function AccountMenu({ email, name, accountName, accountHref, securityHref, switchAccountHref, signOutAction, onSignOut, className }: AccountMenuProps) {
   const t = labels;
-  const initial = (accountName || email).trim().charAt(0).toUpperCase();
+  const initial = (accountName || name || email).trim().charAt(0).toUpperCase();
   return (
     <details className={className} data-kit="account-menu" style={{ position: "relative" }}>
       <summary aria-label={t.account} style={{ listStyle: "none", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: ".5rem" }}>
         <span aria-hidden style={{ display: "inline-grid", placeItems: "center", width: "2rem", height: "2rem", borderRadius: "999px", background: "currentColor" }}>
           <span style={{ color: "white", mixBlendMode: "difference", fontWeight: 600, fontSize: ".85rem" }}>{initial}</span>
         </span>
-        <span>{accountName ?? email}</span>
+        <span>{accountName || name || email}</span>
       </summary>
       <div role="menu" style={{ position: "absolute", right: 0, marginTop: ".4rem", minWidth: "14rem", background: "white", color: "#111", border: "1px solid #e5e7eb", borderRadius: "8px", padding: ".5rem 0", boxShadow: "0 8px 24px rgba(0,0,0,.08)", zIndex: 50 }}>
         <div style={{ padding: ".25rem .9rem .5rem", fontSize: ".8rem", color: "#6b7280", borderBottom: "1px solid #e5e7eb", marginBottom: ".25rem" }}>
+          {name ? <div style={{ color: "#111", fontWeight: 500 }}>{name}</div> : null}
           {email}
           {accountName ? <div style={{ color: "#111", fontWeight: 500 }}>{accountName}</div> : null}
         </div>
         {accountHref ? <a role="menuitem" href={accountHref} style={item}>{t.account}</a> : null}
+        {securityHref ? <a role="menuitem" href={securityHref} style={item}>{t.security}</a> : null}
         {switchAccountHref ? <a role="menuitem" href={switchAccountHref} style={item}>{t.switchAccount}</a> : null}
         {signOutAction ? (
           <form method="post" action={signOutAction} style={{ margin: 0 }}>

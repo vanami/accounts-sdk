@@ -15,6 +15,8 @@ export type Status = "loading" | "signedIn" | "signedOut";
 export interface User {
   id: string;
   email?: string;
+  /** When the sign-in asked for the scope "profile" and the user has given one. */
+  name?: string;
 }
 
 export interface Snapshot {
@@ -161,7 +163,7 @@ export function userOf(idToken?: string): User | undefined {
   try {
     const part = idToken.split(".")[1] ?? "";
     const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
-    return typeof json.sub === "string" ? { id: json.sub, email: typeof json.email === "string" ? json.email : undefined } : undefined;
+    return typeof json.sub === "string" ? { id: json.sub, email: typeof json.email === "string" ? json.email : undefined, ...(typeof json.name === "string" && json.name ? { name: json.name } : {}) } : undefined;
   } catch {
     return undefined;
   }

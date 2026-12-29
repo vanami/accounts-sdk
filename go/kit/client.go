@@ -102,6 +102,55 @@ func (c *Client) BillingURL(accountID, plan, interval string) string {
 	return u
 }
 
+// SecurityURL is the kit's page where the signed-in user changes how they
+// sign in to this service (c.Product): passkeys, password, two-step
+// verification, name, address and devices. A link to open in the browser;
+// without a kit session there it signs them in first. returnTo is the page
+// the way back leads to, on the service's own origins ("" or any other = its
+// front page). "" without c.Product.
+func (c *Client) SecurityURL(returnTo string) string { return c.accountURL("security", returnTo) }
+
+// OrganisationsURL is the kit's page with the user's organisations, their
+// members and settings. As SecurityURL.
+func (c *Client) OrganisationsURL(returnTo string) string {
+	return c.accountURL("organisations", returnTo)
+}
+
+func (c *Client) accountURL(page, returnTo string) string {
+	if c.Product == "" {
+		return ""
+	}
+	q := url.Values{"product": {c.Product}}
+	if returnTo != "" {
+		q.Set("return_to", returnTo)
+	}
+	return strings.TrimRight(c.Issuer, "/") + "/account/" + page + "?" + q.Encode()
+}
+
+// Me is the signed-in user as every service sees them.
+type Me struct {
+	UserID string `json:"user_id"`
+	Email  string `json:"email"`
+	Name   string `json:"name"` // "" = not given
+}
+
+// Me answers the token's user now.
+func (c *Client) Me(ctx context.Context, accessToken string) (Me, error) {
+	var out Me
+	err := c.call(ctx, http.MethodGet, "/api/v1/me", accessToken, nil, &out)
+	return out, err
+}
+
+// SetName changes the user's name, for every service they use ("" = none,
+// at most 100 characters). onlyIfEmpty hands over a name the service already
+// knew, and leaves one the user has given; the answer has the name that
+// applies.
+func (c *Client) SetName(ctx context.Context, accessToken, name string, onlyIfEmpty bool) (Me, error) {
+	var out Me
+	err := c.call(ctx, http.MethodPatch, "/api/v1/me", accessToken, map[string]any{"name": name, "only_if_empty": onlyIfEmpty}, &out)
+	return out, err
+}
+
 // Entitlements answers the account's plan and entitlements now.
 func (c *Client) Entitlements(ctx context.Context, accessToken string) (Entitlements, error) {
 	var out Entitlements
@@ -181,7 +230,8 @@ type Account struct {
 type Member struct {
 	UserID   string    `json:"user_id"`
 	Email    string    `json:"email"`
-	Role     string    `json:"role"` // in the account: owner | admin | member
+	Name     string    `json:"name,omitempty"` // "" = not given
+	Role     string    `json:"role"`           // in the account: owner | admin | member
 	JoinedAt time.Time `json:"joined_at"`
 	// ProductRole is the member's role in this service when it declares
 	// roles (G172); ProductRoleAssigned is false while it is the default

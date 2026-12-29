@@ -16,10 +16,12 @@ export const EventSubscriptionChanged = "subscription.changed";
 export const EventProductExpired = "product.expired";
 /** The account is gone: delete its data. */
 export const EventAccountDeleted = "account.deleted";
+/** A user changed their name or address (UserData). */
+export const EventUserUpdated = "user.updated";
 
 /** Every type the kit sends. */
 export const EventTypes = [EventAccountCreated, EventMemberAdded, EventMemberRoleChanged, EventMemberProductRoleChanged,
-  EventMemberRemoved, EventSubscriptionChanged, EventProductExpired, EventAccountDeleted] as const;
+  EventMemberRemoved, EventSubscriptionChanged, EventProductExpired, EventAccountDeleted, EventUserUpdated] as const;
 export type EventType = (typeof EventTypes)[number];
 
 /** SubscriptionData.status while Vanami staff have turned the service off for the account. */
@@ -46,6 +48,23 @@ export interface MemberData {
   email: string;
   role: string;
   previous_role?: string;
+  /** member.added, when the user has given one. */
+  name?: string;
+}
+
+/**
+ * UserData is the payload of user.updated: the user as they are now, once for
+ * each of their accounts that uses the service. The user id never changes; the
+ * address can, so do not find users by it.
+ */
+export interface UserData {
+  account_id: string;
+  user_id: string;
+  email: string;
+  /** "" = not given. */
+  name: string;
+  /** The address they left, when it was the address that changed: for one the service has written down. */
+  previous_email?: string;
 }
 
 export interface AccountData {

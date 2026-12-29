@@ -29,11 +29,12 @@ const (
 	EventSubscriptionChanged      = "subscription.changed"        // the account's plan or status here changed
 	EventProductExpired           = "product.expired"             // the account's time here is over: delete its data
 	EventAccountDeleted           = "account.deleted"             // the account is gone: delete its data
+	EventUserUpdated              = "user.updated"                // a user changed their name or address (UserData)
 )
 
 // EventTypes are the types above.
 var EventTypes = []string{EventAccountCreated, EventMemberAdded, EventMemberRoleChanged, EventMemberProductRoleChanged,
-	EventMemberRemoved, EventSubscriptionChanged, EventProductExpired, EventAccountDeleted}
+	EventMemberRemoved, EventSubscriptionChanged, EventProductExpired, EventAccountDeleted, EventUserUpdated}
 
 // StatusSuspended is SubscriptionData.Status while Vanami staff have turned
 // the service off for the account.
@@ -68,6 +69,20 @@ type MemberData struct {
 	Email        string `json:"email"`
 	Role         string `json:"role"`
 	PreviousRole string `json:"previous_role,omitempty"` // member.role_changed
+	Name         string `json:"name,omitempty"`          // member.added, when the user has given one
+}
+
+// UserData is the payload of user.updated: the user as they are now, once
+// for each of their accounts that uses the service. The user id never
+// changes; the address can, so do not find users by it.
+type UserData struct {
+	AccountID string `json:"account_id"`
+	UserID    string `json:"user_id"`
+	Email     string `json:"email"`
+	Name      string `json:"name"` // "" = not given
+	// PreviousEmail is the address they left, when it was the address that
+	// changed: for one the service has written down.
+	PreviousEmail string `json:"previous_email,omitempty"`
 }
 
 // AccountData is the data of account.created.

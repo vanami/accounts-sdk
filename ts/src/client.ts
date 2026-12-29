@@ -32,6 +32,8 @@ export interface Entitlements {
 export interface Member {
   user_id: string;
   email: string;
+  /** Absent when the user has given none. */
+  name?: string;
   /** In the account: owner | admin | member. */
   role: string;
   joined_at: string;
@@ -41,6 +43,14 @@ export interface Member {
   product_role_assigned?: boolean;
   /** The member has two-step verification on. */
   mfa: boolean;
+}
+
+/** The signed-in user as every service sees them. */
+export interface Me {
+  user_id: string;
+  email: string;
+  /** "" = not given. */
+  name: string;
 }
 
 /** The caller's role and permissions in this service, read at the time of the call. */
@@ -171,6 +181,44 @@ export class KitClient {
     let u = `${this.issuer}/account/organisations/${encodeURIComponent(accountId)}/billing/${encodeURIComponent(this.product)}`;
     if (to?.plan) u += "/change?" + new URLSearchParams({ plan: to.plan, interval: to.interval ?? "month" });
     return u;
+  }
+
+  /**
+   * securityURL is the kit's page where the signed-in user changes how they
+   * sign in to this service (the client's product): passkeys, password,
+   * two-step verification, name, address and devices. A link to open in the
+   * browser; without a kit session there it signs them in first. returnTo is
+   * the page the way back leads to, on the service's own origins (none or any
+   * other = its front page). Needs `product`. The same as the Go SDK's
+   * SecurityURL.
+   */
+  securityURL(returnTo?: string): string {
+    return this.accountURL("security", returnTo);
+  }
+
+  /** organisationsURL is the kit's page with the user's organisations, their members and settings. As securityURL. */
+  organisationsURL(returnTo?: string): string {
+    return this.accountURL("organisations", returnTo);
+  }
+
+  private accountURL(page: string, returnTo?: string): string {
+    if (!this.product) throw new Error(`kit: ${page}URL needs the client's product`);
+    return `${this.issuer}/account/${page}?` + new URLSearchParams({ product: this.product, ...(returnTo ? { return_to: returnTo } : {}) });
+  }
+
+  /** me: the token's user now. */
+  me(token: string): Promise<Me> {
+    return this.call("GET", "/api/v1/me", token);
+  }
+
+  /**
+   * setName changes the user's name, for every service they use ("" = none,
+   * at most 100 characters). onlyIfEmpty hands over a name the service
+   * already knew, and leaves one the user has given; the answer has the name
+   * that applies.
+   */
+  setName(token: string, name: string, o: { onlyIfEmpty?: boolean } = {}): Promise<Me> {
+    return this.call("PATCH", "/api/v1/me", token, { name, only_if_empty: o.onlyIfEmpty ?? false });
   }
 
   /** entitlements: the account's plan in this service, in real time. */

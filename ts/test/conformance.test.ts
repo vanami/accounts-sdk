@@ -28,6 +28,7 @@ function example(fault = ""): Service {
   };
   const events = new Events({
     "account.created": ignore("made at the first sign-in"), "member.added": ignore("in the token"),
+    "user.updated": ignore("keeps no address"),
     "member.role_changed": ignore("in the token"), "member.product_role_changed": ignore("in the token"), "member.removed": ignore("in the token"),
     "account.deleted": on((o) => {
       if (fault === "keeps data of a deleted account") return;

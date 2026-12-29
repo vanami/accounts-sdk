@@ -10,7 +10,7 @@ import (
 )
 
 // Version is this SDK's; the kit shows it for each service.
-const Version = "0.6.0"
+const Version = "0.7.0"
 
 // OutcomeHeader tells the kit what became of a delivered event: "handled",
 // "ignored" with the service's reason, or "unknown" for a type this SDK does
@@ -48,6 +48,7 @@ type Handlers struct {
 	SubscriptionChanged      Reaction
 	ProductExpired           Reaction
 	AccountDeleted           Reaction
+	UserUpdated              Reaction
 }
 
 // Events hands the kit's events to a service's Handlers.
@@ -59,6 +60,7 @@ func NewEvents(h Handlers) (*Events, error) {
 		EventAccountCreated: h.AccountCreated, EventMemberAdded: h.MemberAdded, EventMemberRoleChanged: h.MemberRoleChanged,
 		EventMemberProductRoleChanged: h.MemberProductRoleChanged, EventMemberRemoved: h.MemberRemoved,
 		EventSubscriptionChanged: h.SubscriptionChanged, EventProductExpired: h.ProductExpired, EventAccountDeleted: h.AccountDeleted,
+		EventUserUpdated: h.UserUpdated,
 	}
 	var errs []error
 	for _, typ := range EventTypes {

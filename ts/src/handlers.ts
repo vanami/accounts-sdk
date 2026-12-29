@@ -5,7 +5,7 @@
 import { KitSignatureError, SignatureHeader, verifyEvent, type EventType, type KitEvent, EventTypes } from "./events.js";
 
 /** This SDK's version; the kit shows it for each service. */
-export const Version = "0.6.0";
+export const Version = "0.7.0";
 /** Tells the kit what became of an event: "handled", "ignored; why=…" or "unknown". */
 export const OutcomeHeader = "Kit-Event-Outcome";
 /** Names the SDK and its version. */
